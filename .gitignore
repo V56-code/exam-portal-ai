@@ -218,3 +218,39 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+env/
+
+# Flask
+instance/
+*.db
+*.sqlite3
+
+# Environment
+.env
+
+# AI Models (too large for Git)
+ai/models/
+*.gguf
+*.bin
+*.safetensors
+
+# Data (large files)
+ai/data/raw/
+*.pdf
+
+# Colab
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
