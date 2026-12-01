@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <div>
+            <h3 class="mb-0">{{ exam.title }}</h3>
+            <h6 class="text-muted mt-1 mb-0">Subject: {{ exam.subject_code }} | Duration: {{ exam.duration_minutes }} mins | Total Marks: <span class="badge bg-primary">{{ exam.total_marks }}</span></h6>
+        </div>
+        <a href="{{ url_for('teacher.edit_exam', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary ms-2">Edit Details</a>
+    </div>
+    <div>
+        <a href="{{ url_for('teacher.view_submissions', exam_id=exam.id) }}" class="btn btn-outline-success me-2">View Submissions</a>
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-dark">&larr; Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Existing Questions -->
+    <div class="col-md-7">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Questions ({{ exam.questions|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% for q in exam.questions %}
+                <div class="border rounded p-3 mb-3 bg-light position-relative">
+                    <div class="d-flex justify-content-between">
+                        <h6 class="fw-bold">Q{{ q.order_no }}. ({{ q.max_marks }} Marks) - <span class="badge bg-dark text-uppercase">{{ q.type }}</span></h6>
+                        
+                        {% if not exam.submissions %}
+                        <form method="POST" action="{{ url_for('teacher.delete_question', exam_id=exam.id, question_id=q.id) }}" onsubmit="return confirm('Delete this question?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <p class="mb-2">{{ q.text }}</p>
+                    
+                    {% if q.type == 'mcq' %}
+                        <ul class="list-unstyled mb-0 ms-3 small">
+                            <li>A) {{ q.option_a }} {% if q.correct_option == 'A' %}<span class="badge bg-success">Correct</span>{% endif %}</li>
+                            <li>B) {{ q.option_b }} {% if q.correct_option == 'B' %}<span class="badge bg-success">Correct</span>{% endif %}</li>
+                            <li>C) {{ q.option_c }} {% if q.correct_option == 'C' %}<span class="badge bg-success">Correct</span>{% endif %}</li>
+                            <li>D) {{ q.option_d }} {% if q.correct_option == 'D' %}<span class="badge bg-success">Correct</span>{% endif %}</li>
+                        </ul>
+                    {% else %}
+                        <div class="small text-muted mt-2">
+                            <strong>Rubric:</strong> {{ q.rubric or 'None' }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center py-3">No questions added yet. Use the form to the right.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Question Form -->
+    <div class="col-md-5">
+        {% if not exam.submissions %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Add New Question</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('teacher.add_question', exam_id=exam.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Question Type</label>
+                        <select class="form-select" name="type" id="qType" onchange="toggleQuestionFields()">
+                            <option value="mcq">Multiple Choice (MCQ)</option>
+                            <option value="descriptive">Descriptive / Short Answer</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Question Text</label>
+                        <textarea class="form-control" name="text" rows="2" required></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Max Marks</label>
+                        <input type="number" class="form-control" name="max_marks" value="2" required>
+                    </div>
+
+                    <!-- MCQ Fields -->
+                    <div id="mcqFields">
+                        <div class="row mb-2">
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" name="option_a" placeholder="Option A"></div>
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" name="option_b" placeholder="Option B"></div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" name="option_c" placeholder="Option C"></div>
+                            <div class="col-6"><input type="text" class="form-control form-control-sm" name="option_d" placeholder="Option D"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Correct Option</label>
+                            <select class="form-select form-select-sm" name="correct_option">
+                                <option value="A">A</option>
+                                <option value="B">B</option>
+                                <option value="C">C</option>
+                                <option value="D">D</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Descriptive Fields -->
+                    <div id="descFields" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label small">Model Answer (Optional)</label>
+                            <textarea class="form-control form-control-sm" name="model_answer" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Grading Rubric (For future AI integration)</label>
+                            <textarea class="form-control form-control-sm" name="rubric" rows="2" placeholder="e.g., 1 mark for definition, 2 marks for example..."></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Save Question</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-sm border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">Exam Locked</h5>
+            </div>
+            <div class="card-body text-center py-5">
+                <p class="mb-0 text-muted">
+                    You cannot add or delete questions because at least one student has already started or submitted this exam.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- JS to toggle form fields based on question type -->
+<script>
+function toggleQuestionFields() {
+    const type = document.getElementById('qType').value;
+    if (type === 'mcq') {
+        document.getElementById('mcqFields').style.display = 'block';
+        document.getElementById('descFields').style.display = 'none';
+    } else {
+        document.getElementById('mcqFields').style.display = 'none';
+        document.getElementById('descFields').style.display = 'block';
+    }
+}
+</script>
+{% endblock %}

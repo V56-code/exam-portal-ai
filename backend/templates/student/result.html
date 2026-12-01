@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Result - {{ submission.exam.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Exam Result</h4>
+                <span class="badge {% if submission.status == 'graded' %}bg-success{% else %}bg-warning text-dark{% endif %} fs-6">
+                    {{ submission.status|capitalize }}
+                </span>
+            </div>
+            <div class="card-body text-center py-5">
+                <h2 class="mb-2">{{ submission.exam.title }}</h2>
+                <p class="text-muted">Subject: {{ submission.exam.subject_code }}</p>
+                
+                {% if submission.status == 'submitted' %}
+                    <div class="alert alert-info mt-4">
+                        Your descriptive answers are pending manual grading. Your final score will be updated soon.
+                    </div>
+                {% endif %}
+                
+                <div class="display-1 fw-bold text-primary mt-4">
+                    {{ submission.total_score }} <span class="fs-3 text-muted">/ {{ submission.exam.total_marks }}</span>
+                </div>
+                <p class="text-muted mt-2">Current Score</p>
+            </div>
+            <div class="card-footer text-center py-3">
+                <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-primary">Back to Dashboard</a>
+            </div>
+        </div>
+
+        <h5 class="mb-3">Detailed Breakdown</h5>
+        {% for q in submission.exam.questions %}
+            {% set ans = submission.answers|selectattr('question_id', 'equalto', q.id)|first %}
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold">Q{{ q.order_no }}. ({{ q.max_marks }} Marks) - <span class="badge bg-secondary">{{ q.type|upper }}</span></h6>
+                    <p>{{ q.text }}</p>
+                    
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <strong class="text-muted d-block mb-1">Your Answer:</strong>
+                            {% if q.type == 'mcq' %}
+                                <span class="badge {% if ans and ans.selected_option == q.correct_option %}bg-success{% else %}bg-danger{% endif %} fs-6">
+                                    Option {{ ans.selected_option if ans else 'None' }}
+                                </span>
+                            {% else %}
+                                <div class="p-3 bg-light rounded text-secondary small" style="min-height: 60px;">
+                                    {{ ans.answer_text or 'No answer provided.' }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <strong class="text-muted d-block mb-1">Score:</strong>
+                            
+                            {# If it's descriptive AND the submission isn't fully graded yet, show pending #}
+                            {% if q.type != 'mcq' and submission.status == 'submitted' %}
+                                <h5 class="text-warning fw-bold mt-2">Pending Evaluation</h5>
+                            {% else %}
+                                <h4 class="{% if ans and ans.final_score > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ ans.final_score if ans else 0 }} / {{ q.max_marks }}
+                                </h4>
+                            {% endif %}
+                            
+                            {% if q.type != 'mcq' and ans and ans.teacher_feedback %}
+                                <div class="mt-2 small text-muted">
+                                    <strong>Feedback:</strong> {{ ans.teacher_feedback }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Submissions - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3>Submissions: {{ exam.title }}</h3>
+        <h6 class="text-muted">Subject: {{ exam.subject_code }} | Total Marks: {{ exam.total_marks }}</h6>
+    </div>
+    <div>
+        <a href="{{ url_for('teacher.export_submissions_csv', exam_id=exam.id) }}" class="btn btn-success me-2">Export CSV</a>
+        <a href="{{ url_for('teacher.view_exam', exam_id=exam.id) }}" class="btn btn-outline-primary me-2">Manage Questions</a>
+        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-dark">&larr; Dashboard</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Student Name</th>
+                    <th>Email</th>
+                    <th>Submitted At</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in submissions %}
+                <tr>
+                    <td class="align-middle fw-bold">{{ sub.student.name }}</td>
+                    <td class="align-middle">{{ sub.student.email }}</td>
+                    <td class="align-middle">{{ sub.submitted_at.strftime('%Y-%m-%d %H:%M') if sub.submitted_at else 'In Progress' }}</td>
+                    <td class="align-middle">
+                        <span class="badge {% if sub.status == 'graded' %}bg-success{% elif sub.status == 'submitted' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                            {{ sub.status|capitalize }}
+                        </span>
+                    </td>
+                    <td class="align-middle">
+                        <strong>{{ sub.total_score }}</strong> / {{ exam.total_marks }}
+                    </td>
+                    <td class="align-middle">
+                        {% if sub.status != 'in_progress' %}
+                        <a href="{{ url_for('teacher.grade_submission', submission_id=sub.id) }}" class="btn btn-sm btn-primary">
+                            {% if sub.status == 'graded' %}Review / Edit{% else %}Grade Now{% endif %}
+                        </a>
+                        {% else %}
+                        <span class="text-muted small">Waiting for student...</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No submissions yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Taking Exam - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 sticky-top bg-white py-2 border-bottom shadow-sm" style="z-index: 1000;">
+    <div>
+        <h4 class="mb-0">{{ exam.title }}</h4>
+        <small class="text-muted">{{ exam.subject_code }} | Total Marks: {{ exam.total_marks }}</small>
+    </div>
+    <div class="text-end">
+        <h5 class="text-danger mb-0" id="timer-display">Loading...</h5>
+        <small class="text-muted">Time Remaining</small>
+    </div>
+</div>
+
+<form id="examForm" method="POST" action="{{ url_for('student.submit_exam', submission_id=submission.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    
+    {% for q in exam.questions %}
+    <div class="card shadow-sm mb-3 question-card" data-qid="{{ q.id }}">
+        <div class="card-body">
+            <h6 class="fw-bold">Q{{ q.order_no }}. ({{ q.max_marks }} Marks)</h6>
+            <p>{{ q.text }}</p>
+            
+            {% if q.type == 'mcq' %}
+                {% set ans = submission.answers|selectattr('question_id', 'equalto', q.id)|first %}
+                <div class="options mt-3">
+                    {% for opt in ['A', 'B', 'C', 'D'] %}
+                    <div class="form-check mb-2">
+                        <input class="form-check-input mcq-radio" type="radio" name="q_{{ q.id }}" id="q_{{ q.id }}_{{ opt }}" value="{{ opt }}" 
+                            {% if ans and ans.selected_option == opt %}checked{% endif %}>
+                        <label class="form-check-label" for="q_{{ q.id }}_{{ opt }}">
+                            <strong>{{ opt }}</strong> {{ q['option_' + opt|lower] }}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% set ans = submission.answers|selectattr('question_id', 'equalto', q.id)|first %}
+                <textarea class="form-control text-answer" name="q_{{ q.id }}" rows="5" placeholder="Type your answer here...">{% if ans %}{{ ans.answer_text or '' }}{% endif %}</textarea>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="text-center my-4">
+        <button type="button" class="btn btn-success btn-lg px-5" onclick="confirmSubmit()">Submit Exam</button>
+    </div>
+</form>
+
+<!-- Hidden form for auto-submit -->
+<form id="autoSubmitForm" method="POST" action="{{ url_for('student.submit_exam', submission_id=submission.id) }}" style="display:none;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+</form>
+
+<script>
+    // Server-authoritative timer
+    let timeRemaining = parseInt("{{ submission.seconds_remaining() }}");
+    const timerDisplay = document.getElementById('timer-display');
+    const examForm = document.getElementById('examForm');
+    const autoSubmitForm = document.getElementById('autoSubmitForm');
+    
+    function updateTimer() {
+        if (timeRemaining <= 0) {
+            timerDisplay.textContent = "00:00";
+            autoSubmitForm.submit();
+            return;
+        }
+        
+        const m = Math.floor(timeRemaining / 60).toString().padStart(2, '0');
+        const s = (timeRemaining % 60).toString().padStart(2, '0');
+        timerDisplay.textContent = `${m}:${s}`;
+        timeRemaining--;
+    }
+    
+    updateTimer();
+    setInterval(updateTimer, 1000);
+
+    // Autosave logic
+    function gatherAnswers() {
+        let answers = {};
+        // Gather MCQs
+        document.querySelectorAll('.mcq-radio:checked').forEach(radio => {
+            let qid = radio.name.replace('q_', '');
+            answers[qid] = { option: radio.value };
+        });
+        // Gather Text answers
+        document.querySelectorAll('.text-answer').forEach(textarea => {
+            let qid = textarea.name.replace('q_', '');
+            if (textarea.value.trim() !== '') {
+                answers[qid] = textarea.value;
+            }
+        });
+        return answers;
+    }
+
+    function saveProgress() {
+        if (timeRemaining <= 0) return; // Don't save if expired
+        
+        const answers = gatherAnswers();
+            fetch('{{ url_for("student.save_answers", submission_id=submission.id) }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ answers: answers })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                console.log('Autosaved at', new Date().toLocaleTimeString());
+            }
+        })
+        .catch(err => console.error('Autosave failed', err));
+    }
+
+    // Autosave every 30 seconds
+    setInterval(saveProgress, 30000);
+
+    // Confirm submit
+    function confirmSubmit() {
+        if (confirm("Are you sure you want to submit the exam? You cannot change your answers after this.")) {
+            saveProgress(); // Save one last time before submitting
+            examForm.submit();
+        }
+    }
+</script>
+{% endblock %}

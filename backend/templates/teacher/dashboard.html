@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center dashboard-header">
+    <div>
+        <h2>Teacher Dashboard</h2>
+        <p class="text-muted mb-0">Manage your exams and view performance.</p>
+    </div>
+    <a href="{{ url_for('teacher.create_exam') }}" class="btn btn-primary">+ Create New Exam</a>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-2">Total Exams</h6>
+                <h2 class="mb-0">{{ total_exams }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-2">Total Submissions</h6>
+                <h2 class="mb-0">{{ total_submissions }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark shadow-sm">
+            <div class="card-body">
+                <h6 class="text-uppercase mb-2">Pending Grading</h6>
+                <h2 class="mb-0">{{ pending_grading }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Chart -->
+    <div class="col-md-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">Submissions per Exam</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="submissionsChart" style="max-height: 250px;"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Exam List -->
+    <div class="col-md-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">Your Exams</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Code</th>
+                                <th>Marks</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for exam in exams %}
+                            <tr>
+                                <td class="align-middle fw-bold">{{ exam.title }}</td>
+                                <td class="align-middle">{{ exam.subject_code }}</td>
+                                <td class="align-middle">{{ exam.total_marks }}</td>
+                                <td class="align-middle">
+                                    {% if exam.is_published %}
+                                        <span class="badge bg-success">Published</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Draft</span>
+                                    {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                    <a href="{{ url_for('teacher.view_exam', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">Manage Exam</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">No exams created yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('submissionsChart').getContext('2d');
+    // Wrap in quotes and use JSON.parse so VS Code's JS linter doesn't crash
+    const labels = JSON.parse('{{ chart_labels | tojson | safe }}');
+    const data = JSON.parse('{{ chart_data | tojson | safe }}');
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Submissions',
+                data: data,
+                backgroundColor: 'rgba(13, 110, 253, 0.6)',
+                borderColor: 'rgba(13, 110, 253, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+</script>
+{% endblock %}

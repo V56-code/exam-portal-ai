@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Create Exam{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <h4 class="mb-0">Create New Exam</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Exam Title</label>
+                        <input type="text" class="form-control" name="title" placeholder="e.g., Mid-Semester Examination - C Programming" required>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Subject Code</label>
+                            <input type="text" class="form-control" name="subject_code" placeholder="e.g., CSE101" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Duration (Minutes)</label>
+                            <input type="number" class="form-control" name="duration_minutes" value="60" required>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Start Time (Optional)</label>
+                            <input type="datetime-local" class="form-control" name="start_at">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">End Time (Optional)</label>
+                            <input type="datetime-local" class="form-control" name="end_at">
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="is_published" id="is_published" checked>
+                        <label class="form-check-label" for="is_published">
+                            Publish immediately (Students can see it)
+                        </label>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('teacher.dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Create Exam & Add Questions</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
