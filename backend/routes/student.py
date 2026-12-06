@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
+from sqlalchemy import or_
 from datetime import datetime
 from extensions import db
 from models import Exam, Submission, Answer, Question
@@ -15,15 +16,15 @@ def require_student():
 
 @student_bp.route('/dashboard')
 def dashboard():
-    now = datetime.utcnow()
-    # Available exams: published, within time window
+    now = datetime.now() # Changed from utcnow()
+    
+    # Fixed the SQLAlchemy null-check logic using or_ and is_(None)
     available_exams = Exam.query.filter(
         Exam.is_published == True,
-        (Exam.start_at == None) | (Exam.start_at <= now),
-        (Exam.end_at == None) | (Exam.end_at >= now)
+        or_(Exam.start_at.is_(None), Exam.start_at <= now),
+        or_(Exam.end_at.is_(None), Exam.end_at >= now)
     ).all()
 
-    # Check which exams the student has already taken
     submissions = Submission.query.filter_by(student_id=current_user.id).order_by(Submission.id.desc()).all()
     taken_exam_ids = [s.exam_id for s in submissions]
 
@@ -104,7 +105,7 @@ def submit_exam(submission_id):
 def submit_exam_internal(submission):
     if submission.status == 'in_progress':
         submission.status = 'submitted'
-        submission.submitted_at = datetime.utcnow()
+        submission.submitted_at = datetime.now()
         
         # Auto-grade MCQs
         total = 0

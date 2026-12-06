@@ -10,7 +10,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(180), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)  # 'teacher' | 'student'
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.now)
 
     submissions = db.relationship("Submission", backref="student", lazy=True, foreign_keys="Submission.student_id")
 
@@ -70,7 +70,7 @@ class Submission(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     exam_id = db.Column(db.Integer, db.ForeignKey("exam.id"), nullable=False)
     student_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    started_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    started_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
     ends_at = db.Column(db.DateTime, nullable=False)
     submitted_at = db.Column(db.DateTime, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="in_progress")
@@ -84,11 +84,11 @@ class Submission(db.Model):
 
     @staticmethod
     def create_for(exam: "Exam", student_id: int) -> "Submission":
-        started = datetime.utcnow()
+        started = datetime.now()
         return Submission(exam_id=exam.id, student_id=student_id, started_at=started, ends_at=started + timedelta(minutes=exam.duration_minutes))
 
     def seconds_remaining(self) -> int:
-        delta = (self.ends_at - datetime.utcnow()).total_seconds()
+        delta = (self.ends_at - datetime.now()).total_seconds()
         return max(0, int(delta))
 
 class Answer(db.Model):
@@ -104,7 +104,7 @@ class Answer(db.Model):
     teacher_score = db.Column(db.Float, nullable=True)
     teacher_feedback = db.Column(db.Text)
     final_score = db.Column(db.Float, default=0.0)
-    saved_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    saved_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
 
     __table_args__ = (db.UniqueConstraint("submission_id", "question_id", name="uq_answer_sub_q"),)
 
@@ -115,4 +115,4 @@ class AIGradingLog(db.Model):
     model_name = db.Column(db.String(120), nullable=False)
     raw_response = db.Column(db.Text)
     latency_ms = db.Column(db.Integer)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.now)
